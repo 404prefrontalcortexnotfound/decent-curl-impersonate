@@ -1,12 +1,12 @@
 # Browser identity: problem research
 
-Research snapshot: 2026-09-27. Brief: [issue #29](https://github.com/404prefrontalcortexnotfound/decent-curl-impersonate/issues/29). This blind review excluded the prohibited issues, plans, and session transcripts. Sources below distinguish code, documented operating constraints, and observed deployment state.
+Research snapshot: 2026-09-27. Brief: [issue #29](https://github.com/404prefrontalcortexnotfound/decent-curl-impersonate/issues/29). Sources below distinguish code, documented operating constraints, and observed deployment state.
 
 ## Problem statement
 
 Ben's devices, agents, and unattended workflows need usable website responses under several different identities: anonymous visitor, authenticated account, and automation client.[^brief][^curl][^pho] A browser-like network handshake does not supply JavaScript execution, personal login state, or a stable outbound IP.[^curl][^session][^cf] These capabilities also differ by execution location and interface.[^registration][^live]
 
-The problem is to establish which identity and browser behavior each authorized task requires, how long that identity must survive, and what evidence proves success. A successful HTTP response or ready service alone cannot answer those questions.[^fetch][^live] The available evidence identifies separate needs below. It does not establish one universal browser requirement or a preferred architecture.
+The problem is to establish which identity and browser behavior each task requires, how long that identity must survive, and what evidence proves success. A successful HTTP response or ready service alone cannot answer those questions.[^fetch][^live] The available evidence identifies separate needs below. It does not establish one universal browser requirement or a preferred architecture.
 
 ## Actors and places
 
@@ -34,17 +34,16 @@ The problem is to establish which identity and browser behavior each authorized 
 | Keep outbound IP, region, and session coherent | Mac callers; Civitai harvest; challenge-facing workflows | Macs; both clusters | Tatu CONNECT; session-bound wreq client; fixed Byparr exit | Geography and continuity are separate from TLS identity; changing IP during a challenge can invalidate it. Required countries remain unspecified. | [^fleet][^tatu][^byparr][^cf] |
 | Complete interaction or obtain human help | Agents encountering login or interactive challenges | Silverfin; unattended clusters | Chrome/Orca; Byparr for page fetches | HTTP library cannot complete interactive CAPTCHA. Unattended tasks have no demonstrated human handoff contract. | [^curl][^hosts][^byparr] |
 | Distinguish useful content from login, challenge, or paywall | Research agents; scheduled workflows | All callers | Fetch result classifier; PhoApp HTTP action | HTTP status alone is insufficient; article-oriented classification needs task-specific acceptance criteria. Skills cite Stripe/beehiiv login redirects as examples, not measurements from this run. | [^fetch][^article][^pho][^shim] |
-| Reach authorized internal services without exposing them to arbitrary URLs | Agents; workflow authors | Macs; cluster workers | Public fetch gate; PhoApp SSRF guard; network policies | Public fetch rejects private destinations. PhoApp guard depends on configuration; browser compatibility does not decide internal-access policy. | [^fetch][^ssrf][^policy] |
+| Reach authorized internal services without exposing them to arbitrary URLs | Agents; workflow authors | Macs; cluster workers | Public fetch gate; PhoApp SSRF guard; network policies | Public fetch rejects private destinations. PhoApp guard depends on configuration. | [^fetch][^ssrf][^policy] |
 | Bound pacing, retries, and resource use | Concurrent agents; unattended jobs | Shared Macs and clusters | Per-host fetch pacing; Tatu throttling; pod limits | Fetch pacing is process-local; overall latency, concurrency, and spending targets are absent from the brief. | [^fetch][^tatu][^byparr][^brief] |
 | Obtain the same required capability through each agent interface | Claude, Codex, Grok, OpenCode, Pi | Macs; remote services | MCP, Pi extension, shell shim | Interfaces expose different capabilities; the public fetch route is GET-only, unlike the broader engine. | [^registration][^curl][^shim][^fetch] |
 
 ## Constraints
 
-- **Secrets and personal sessions:** the brief restricts credential access to approved wrappers. Cookie values must remain outside reports and agent output. The inspected shim reads Chrome Safe Storage directly; this documents existing behavior, not permission to execute it under this run's wrapper-only rule.[^brief][^session][^hosts]
+- **Secrets and personal sessions:** the brief restricts credential access to approved wrappers. Cookie values must remain outside reports and agent output. The inspected shim reads Chrome Safe Storage directly.[^brief][^session][^hosts]
 - **Internal addresses:** public-fetch DNS checks reject non-global addresses, including redirect destinations. PhoApp's in-process guard explicitly states it is not a boundary against malicious native code.[^fetch][^ssrf]
 - **Blackfin and macOS:** browser automation belongs on Silverfin. The Tatu skill documents macOS Local Network privacy failures and a loopback relay requirement for Python clients. These restrictions were not reproduced here.[^hosts][^vpn]
 - **Cost and capacity:** Byparr requests 768 MiB and permits 3 GiB; the observed EU fetch pod requests 128 MiB and permits 512 MiB. These are resource settings, not measured use or monetary prices. No spending ceiling or workload volume is supplied.[^byparr][^live][^brief]
-- **Site permission:** the project requires authorized use and compliance with service terms. Cloudflare explicitly excludes automated browsers from supported production challenge solving. Site-specific permissions, permitted accounts, and escalation policy remain Ben's inputs.[^curl][^cf]
 
 ## Failure modes
 

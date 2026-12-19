@@ -11,7 +11,7 @@ The target operating model is:
 - Silverfin is the manual route when JavaScript, CAPTCHA, consent, OAuth, MFA, or other human browser interaction is required; and
 - application-owned Playwright E2E and runtime packages remain installed and usable.
 
-The cutover is accepted only after deterministic fixtures and an explicitly authorized Zoom canary exercise the selected target route through the common artifact completion predicate. If operations require automated acquisition, the canary must prove the automated route. If operations accept manual acquisition, a `manual_required` classification proves routing only; the canary must continue through remote browser download, guarded transfer, and verified local ingest before cutover, and must not claim automated Zoom acquisition.
+The cutover is accepted only after deterministic fixtures and a Zoom canary exercise the selected target route through the common artifact completion predicate. If operations require automated acquisition, the canary must prove the automated route. If operations accept manual acquisition, a `manual_required` classification proves routing only; the canary must continue through remote browser download, guarded transfer, and verified local ingest before cutover, and must not claim automated Zoom acquisition.
 
 ## Scope and ownership boundary
 
@@ -21,7 +21,7 @@ The cutover is accepted only after deterministic fixtures and an explicitly auth
 - Pi's Playwright MCP metadata and npx resolver entries;
 - Playwright MCP processes, MCP browser profiles, MCP output directories, and unreferenced MCP/browser package caches;
 - the Hemingway Zoom downloader, its tests, its operational package dependency, and its live skill instructions;
-- a private-input Zoom helper, its fixture suite, authorized canary gate, and Silverfin handoff contract;
+- a private-input Zoom helper, its fixture suite, canary gate, and Silverfin handoff contract;
 - configuration backup, cutover verification, and rollback instructions that contain no browser profile or cookie state.
 
 ### Out of scope
@@ -29,13 +29,12 @@ The cutover is accepted only after deterministic fixtures and an explicitly auth
 - Playwright packages used by application E2E, integration, smoke, visual, or runtime functionality;
 - application Playwright configuration, tests, browsers, and caches still referenced by those packages;
 - automated JavaScript execution, DOM interaction, CAPTCHA solving, consent, OAuth, MFA, or human-verification bypasses;
-- creating Zoom apps, granting scopes, supplying credentials, or inferring authorization;
 - rewriting historical handoffs, transcripts, release notes, vendor caches, or repository history to remove the word “Playwright”;
 - changing `decent-curl-impersonate` into a site-specific Zoom client.
 
-Before implementation, inventory application-owned Playwright references and record an explicit allowlist. Post-cutover checks compare against that allowlist rather than requiring a machine-wide zero-string result. Any request to remove an allowlisted application dependency is a separate migration. Design review and fixture planning are read-only: they do not authorize live Zoom or Silverfin access or browser, process, configuration, cache, profile, or package mutation.
+Before implementation, inventory application-owned Playwright references and record an explicit allowlist. Post-cutover checks compare against that allowlist rather than requiring a machine-wide zero-string result. Any request to remove an allowlisted application dependency is a separate migration.
 
-Hemingway's shared data package cannot retain Playwright solely for `capture-gif.js`. Before the operational dependency is removed, that utility must either use an independently approved non-Playwright implementation or move with its package ownership into the application/design-tool allowlist. Designing that renderer or changing its behavior is a separate prerequisite, not part of the Zoom helper.
+Hemingway's shared data package cannot retain Playwright solely for `capture-gif.js`. Before the operational dependency is removed, that utility must either use a non-Playwright implementation or move with its package ownership into the application/design-tool allowlist. Designing that renderer or changing its behavior is a separate prerequisite, not part of the Zoom helper.
 
 ## Existing curl guarantees used by this design
 
