@@ -236,7 +236,7 @@ Repository rules are a separate trust boundary: `GITHUB_TOKEN` cannot read repos
 
 ```sh
 repository=404prefrontalcortexnotfound/decent-curl-impersonate
-expected='["Test (ubuntu-24.04)","Test (macos-14)","Updater policy"]'
+expected='["Test (ubuntu-24.04)","Test (macos-26)","Updater policy"]'
 gh api --paginate --slurp "repos/${repository}/rules/branches/main?per_page=100" \
   | jq -e --argjson expected "${expected}" '
       [ .[][]
