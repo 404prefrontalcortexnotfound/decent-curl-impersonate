@@ -236,7 +236,7 @@ jobs:
             type == "object" and (.check_runs | type == "array"))' \
             <<<"${checks_pages}" > /dev/null
           checks="$(jq '{check_runs: (map(.check_runs) | add)}' <<<"${checks_pages}")"
-          for expected_name in 'Test (ubuntu-24.04)' 'Test (macos-14)' 'Updater policy'; do
+          for expected_name in 'Test (ubuntu-24.04)' 'Test (macos-26)' 'Updater policy'; do
             job_count="$(jq --arg name "${expected_name}" \
               '[.jobs[] | select(.name == $name and .status == "completed" and .conclusion == "success")] | length' \
               <<<"${jobs}")"
