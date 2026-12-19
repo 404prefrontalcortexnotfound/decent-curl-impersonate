@@ -153,7 +153,7 @@ Fresh page bodies/visitor identifiers were discarded. There were 33 diagnostic a
 1. **curl_cffi:** first for current production retention. Active upstream, complete default headers, documented HTTP/3 and WebSocket support, and tied site outcomes. Risk: older named Chrome preset; the installed 0.15.0 also needs an upstream-update decision.
 2. **wreq / wreq-python:** first replacement candidate. Chrome153, matching native/binding fingerprints, tied site outcomes, and low native idle RSS. Risks: the Rust profile required Git pins, HTTP/3 remains unestablished, and state/load behavior was not tested. Prefer the current `wreq` Python package over frozen `rnet`.
 3. **Surf:** Chrome152, full headers, HTTP/3, and tied site outcomes. Risks: WebSocket/auth completeness remains unestablished and it pins a uTLS development revision.
-4. **tls-client:** Chrome152 and tied site outcomes. Risks: callers must construct matching headers; BSD-4-Clause needs a deployment license check; HTTP/3 remains unestablished.
+4. **tls-client:** Chrome152 and tied site outcomes. Risks: callers must construct matching headers; HTTP/3 remains unestablished.
 5. **Primp:** Chrome153 and tied site outcomes. Risks: default platform varied to Android in the fingerprint probe; set a platform explicitly. WebSocket and proxy authentication coverage remain unestablished.
 6. **req:** maintained, broad HTTP features, but its Chrome120 preset received NYTimes's challenge.
 7. **AzureTLS:** broad features, but stale preset/UA disagreement, Canada transport failure, and NYTimes challenge.

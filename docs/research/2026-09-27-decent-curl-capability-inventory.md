@@ -229,7 +229,7 @@ a 559-byte placeholder page has none.
 
 ## 6. Not measured
 
-- `session-*` CLI shim commands (forbidden by the brief).
+- `session-*` CLI shim commands.
 - Any live HTTP/3 request; the version map is tested only as constants.
 - `max_redirects`, `verify: false`, and the `proxy` parameter have no test and were not
   exercised live.

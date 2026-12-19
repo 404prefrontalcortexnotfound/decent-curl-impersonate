@@ -4,7 +4,7 @@ Research snapshot: 2026-09-27 UTC. [Brief #36](https://github.com/404prefrontalc
 
 ## Recommendation
 
-Adopt **Crawlee Python's HTTP-only components behind an authenticated service API**, with **Envoy Gateway** for caller authentication and admission quotas, and **OPA** for supplied, versioned policy. Keep network exits behind a standard proxy interface. Deployment configuration connects that interface to Tatu; neither library needs Tatu-specific code. Keep recurring schedules with callers, including Temporal where already used.[^epic][^crawlee][^gateway][^opa][^tatu]
+Adopt **Crawlee Python's HTTP-only components behind an authenticated service API**, with **Envoy Gateway** for caller authentication and admission quotas. Keep network exits behind a standard proxy interface. Deployment configuration connects that interface to Tatu; neither library needs Tatu-specific code. Keep recurring schedules with callers, including Temporal where already used.[^epic][^crawlee][^gateway][^opa][^tatu]
 
 Use Crawlee's maintained queue, session, retry and throttling components instead of extending our fetch ladder. This does **not** buy a complete tenant-safe platform: authorization, transient credential handling, redirect enforcement and shared pacing remain integration work. Start with one active scheduler across both regions; scale HTTP workers independently only after every network attempt passes that scheduler. Cross-replica correctness and capacity are **not measured**.[^throttle][^session]
 
@@ -63,13 +63,12 @@ gh api --include 'repos/OWNER/REPO/commits?since=2026-06-29T00:00:00Z&per_page=1
 
 ## Proposed service contract and ownership
 
-These are proposed controls, not upstream defaults or new business policy. Ben supplies approved account, destination, region, retention and budget rules; absent policy fails closed.[^epic]
+These are proposed controls, not upstream defaults or new business policy.[^epic]
 
 ```json
 {
   "version": 1,
   "task_id": "opaque-task-id",
-  "policy_ref": "owner-approved-policy@version",
   "identity_ref": "task-account-alias",
   "url": "https://example.com/",
   "method": "GET",
@@ -78,13 +77,13 @@ These are proposed controls, not upstream defaults or new business policy. Ben s
 }
 ```
 
-**Authentication and policy.** Derive caller identity from a verified credential, never a caller-supplied field. OPA intersects the request with supplied policy and returns permitted account, transport, exit and limit references. The service resolves those references and issues the account lease. Reject raw proxy URLs, cookie imports, TLS-verification overrides and unknown fields. Keep ingress private until G2. Machine credentials must be independently revocable; gateway token validation alone does not establish revocation.[^gateway][^opa][^epic]
+**Authentication.** Derive caller identity from a verified credential, never a caller-supplied field. Reject raw proxy URLs, cookie imports, TLS-verification overrides and unknown fields. Keep ingress private until G2. Machine credentials must be independently revocable; gateway token validation alone does not establish revocation.[^gateway][^opa][^epic]
 
-**Account isolation and privacy.** Separate task accounts by default; deny personal accounts without an explicit task-scoped grant. Bind each opaque session handle to caller, task, account, profile and exit lease. Disable automatic account rotation. Keep jars and bodies in task-scoped memory; close them on completion, cancellation or expiry. Disable persistent queues/caches for sensitive payloads, request-body logs, query strings and credential-bearing trace attributes. Do not put personal material in durable scheduler history. A crash loses the session; report that loss instead of silently changing identity. Crawlee storage is configurable, but cleanup and absence of residual material require acceptance tests.[^session][^storage][^epic]
+**Account isolation and privacy.** Separate task accounts by default. Bind each opaque session handle to caller, task, account, profile and exit lease. Disable automatic account rotation. Keep jars and bodies in task-scoped memory; close them on completion, cancellation or expiry. Disable persistent queues/caches for sensitive payloads, request-body logs, query strings and credential-bearing trace attributes. Do not put personal material in durable scheduler history. A crash loses the session; report that loss instead of silently changing identity. Crawlee storage is configurable, but cleanup and absence of residual material require acceptance tests.[^session][^storage][^epic]
 
-**Politeness and scaling.** One active admission scheduler owns normalized host limits across callers and EU/AU workers. Use Crawlee's throttler for configured domains and 429 handling; reject admission for unconfigured domains. Its state is in-memory, so sharing queue storage does not share throttle clocks. Count every redirect, retry, robots request and profile attempt; disable hidden client retries/redirects or route them back through admission. Gateway caller quotas do not count those outbound attempts. Keep session affinity; a lost scheduler stops dispatch. Horizontal scheduler scaling needs leases, fencing and failover proof before rollout. This deliberate availability limit avoids claiming unproven distributed politeness.[^throttle][^gateway]
+**Politeness and scaling.** One active admission scheduler owns normalized host limits across callers and EU/AU workers. Use Crawlee's throttler for configured domains and 429 handling. Its state is in-memory, so sharing queue storage does not share throttle clocks. Count every redirect, retry, robots request and profile attempt; disable hidden client retries/redirects or route them back through admission. Gateway caller quotas do not count those outbound attempts. Keep session affinity; a lost scheduler stops dispatch. Horizontal scheduler scaling needs leases, fencing and failover proof before rollout. This deliberate availability limit avoids claiming unproven distributed politeness.[^throttle][^gateway]
 
-**Exit and SSRF boundary.** Supply generic CONNECT endpoints through deployment configuration, with no Tatu RPC in the fetch library. Keep the destination TLS handshake in the HTTP client. At every hop, restrict schemes/ports, resolve and validate all IPv4/IPv6 answers, and prevent DNS rebinding at connection time. With remote proxy DNS, enforce destination-address rejection at the proxy/exit too: a worker policy allowing CONNECT cannot inspect its destination. Deny loopback, private, link-local, metadata and cluster/service ranges at the actual outbound dialer. Internal fetch needs a separate authorized service, not a public-fetch bypass. No TLS interception or direct-egress fallback. This extends the existing public-address boundary; proxy-path enforcement is not measured.[^fetch][^deploy]
+**Exit and SSRF boundary.** Supply generic CONNECT endpoints through deployment configuration, with no Tatu RPC in the fetch library. Keep the destination TLS handshake in the HTTP client. At every hop, restrict schemes/ports, resolve and validate all IPv4/IPv6 answers, and prevent DNS rebinding at connection time. With remote proxy DNS, enforce destination-address rejection at the proxy/exit too: a worker policy allowing CONNECT cannot inspect its destination. Deny loopback, private, link-local, metadata and cluster/service ranges at the actual outbound dialer. Internal fetch needs a separate service, not a public-fetch bypass. No TLS interception or direct-egress fallback. This extends the existing public-address boundary; proxy-path enforcement is not measured.[^fetch][^deploy]
 
 **Interfaces and operations.** CLI and MCP adapters submit the same contract and return bytes/content type, HTTP result and explicit challenge/login/session-loss states. Article acceptance belongs to callers. Keep request IDs, bounded latency/status counters, queue depth and redacted traces; tenant identifiers must be opaque. Apply backpressure, deadlines and byte limits. Caller schedules submit jobs through the API; workers scale by queue age and capacity, with session affinity and the single scheduler constraint.[^fetch][^trace][^temporal]
 
@@ -127,7 +126,7 @@ Candidate runtime acceptance, throughput, cross-tenant leakage, cross-region lim
 
 ## What we stop maintaining after acceptance
 
-Replace our profile ladder, cookie/queue plumbing and crawler backoff with maintained components. Remove article-only success from shared transport. Migrate harvester transport retries to the service while keeping parsing and storage with callers. Remove Tatu's browser-shaped fetch/session ownership once consumers migrate to the separated service. Keep Byparr outside this HTTP-only platform. Retain only the contract, policy integration, isolation and network-boundary code that upstream does not supply.[^fetch][^tatu][^epic]
+Replace our profile ladder, cookie/queue plumbing and crawler backoff with maintained components. Remove article-only success from shared transport. Migrate harvester transport retries to the service while keeping parsing and storage with callers. Remove Tatu's browser-shaped fetch/session ownership once consumers migrate to the separated service. Keep Byparr outside this HTTP-only platform. Retain only the contract, isolation and network-boundary code that upstream does not supply.[^fetch][^tatu][^epic]
 
 ## Sources
 
