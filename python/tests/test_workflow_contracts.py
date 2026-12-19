@@ -21,7 +21,7 @@ def test_ci_preserves_baseline_checks_and_commands() -> None:
         assert trigger in text
     assert "branches:\n      - main" in text
     assert "name: Test (${{ matrix.os }})" in text
-    assert "os: [ubuntu-24.04, macos-14]" in text
+    assert "os: [ubuntu-24.04, macos-26]" in text
 
     for command in (
         "npm ci",
@@ -180,7 +180,7 @@ def test_smoke_is_manual_exact_head_and_always_cleans_up() -> None:
     assert "expected_head_sha" in text
     assert "updater-ci-dispatch-smoke:" in text
 
-    for check_name in ("Test (ubuntu-24.04)", "Test (macos-14)", "Updater policy"):
+    for check_name in ("Test (ubuntu-24.04)", "Test (macos-26)", "Updater policy"):
         assert check_name in text
 
 
@@ -279,7 +279,7 @@ def test_smoke_avoids_admin_endpoints_and_requires_exact_dispatched_checks() -> 
     assert '.app.slug == "github-actions"' in text
     assert '[[ "${job_count}" -eq 1 ]]' in text
     assert '[[ "${check_count}" -eq 1 ]]' in text
-    for check_name in ("Test (ubuntu-24.04)", "Test (macos-14)", "Updater policy"):
+    for check_name in ("Test (ubuntu-24.04)", "Test (macos-26)", "Updater policy"):
         assert check_name in text
 
 
@@ -290,7 +290,7 @@ def test_readme_documents_smoke_and_ruleset_trust_boundary() -> None:
     assert "authenticated maintainer/admin" in text
     assert 'gh api --paginate --slurp "repos/${repository}/rules/branches/main?per_page=100"' in text
     assert "jq -e" in text
-    for check_name in ("Test (ubuntu-24.04)", "Test (macos-14)", "Updater policy"):
+    for check_name in ("Test (ubuntu-24.04)", "Test (macos-26)", "Updater policy"):
         assert check_name in text
 
 
