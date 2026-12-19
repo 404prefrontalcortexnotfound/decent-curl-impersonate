@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
@@ -70,12 +71,67 @@ const forbidden = [
   { label: "developer home path", pattern: /(?:\/Users\/|[A-Za-z]:\\Users\\)/ },
   { label: "worktree path", pattern: /\.worktrees\// },
 ];
+
+// SHA-256 digests of lowercase internal hostnames, domains, org/project names,
+// session headers, and personal identifiers so the guard itself never embeds
+// them in plaintext.
+const forbiddenIdentifierHashes = new Set([
+  "014036ddd18912ac30d21f23224a23c8f2f508ab0baad801589663e85cb2b468",
+  "0c22c626c141043d9be201a5ee507cc8905baaca9f022b6ab9017316c6b5b583",
+  "0fcde26f15244863344da4e83a32634aaeed920062ab56879b9bbbd5004525ed",
+  "1917a27399e25a75ae974713f011b5038bb12e6e2a9318c7f17eef1d4f12c329",
+  "35c37305d59442173c105f918d03ff5526a708dcbb4325c79eda14eaebb559e4",
+  "4128983986852b7ba8b720261273850533f97cd33d1f945e2be58d7761e6afdf",
+  "4e461df75597889372739c261b24a566c34bb390bad3eb429c64f0a679a02c74",
+  "55383d1dc3467942036e90f3bf012f06e27e4ad28469fafa186a6966f29b1748",
+  "62879724f20d95071e943b71414af9a49683e8fca6e2812542950694185bb8dc",
+  "692f97a8c2b01521a73510d0bd56e82e673d2ca4765740d41f42506a727662eb",
+  "7b597600768aa27deac9afbd05228b4621c62f37d8ec61dd1a5c02ae4d4d02a9",
+  "824fb0c204efb017c02008c1b6f330452d7c54b0a2badab2bab7bffc002dd898",
+  "98253ff66ed815362cffe1a5b08ea6bb4ae6835545dcdf098fa8bf17b95952ff",
+  "b455318171375aa2795f808f4e29a4124ed64d983b049566a573258409a4c2ec",
+  "c0439fbe01ef27fdb015bf91c6d550d9337ba0e5b24a4eea233775c4786d2d53",
+  "ce3c25cdc1853092477219f5ef502d7771a3db18a0091e7fb3c3f9d0633fff1a",
+  "d05031c5e672e0320608883089f0b424e54ae6512f49bd50c01d152740f305a0",
+  "ef257f3eda7caf48ab1b6b45e67b83275e43f18c82b4e7c35c1420a4383bdaac",
+]);
+
+function sha256(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function extractCandidateTokens(text) {
+  const lower = text.toLowerCase();
+  const tokens = new Set();
+  for (const match of lower.matchAll(/[a-z0-9]+/g)) {
+    tokens.add(match[0]);
+  }
+  for (const match of lower.matchAll(/[a-z0-9]+(?:-[a-z0-9]+)+/g)) {
+    const parts = match[0].split("-");
+    for (let i = 0; i < parts.length - 1; i += 1) {
+      tokens.add(`${parts[i]}-${parts[i + 1]}`);
+    }
+  }
+  for (const match of lower.matchAll(/[a-z0-9]+(?:\.[a-z0-9]+)+/g)) {
+    const parts = match[0].split(".");
+    for (let i = 0; i < parts.length - 1; i += 1) {
+      tokens.add(`${parts[i]}.${parts[i + 1]}`);
+    }
+  }
+  return tokens;
+}
+
 for (const path of files) {
   const content = await readFile(resolve(packageRoot, path));
   if (content.includes(0)) continue;
   const text = content.toString("utf8");
   for (const { label, pattern } of forbidden) {
     if (pattern.test(text)) throw new Error(`${label} found in package file ${path}`);
+  }
+  for (const token of extractCandidateTokens(text)) {
+    if (forbiddenIdentifierHashes.has(sha256(token))) {
+      throw new Error(`forbidden internal identifier found in package file ${path}`);
+    }
   }
 }
 
